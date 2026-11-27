@@ -1,0 +1,23 @@
+{
+  "dashboard": {
+    "uid": "openshift-network-panel",
+    "title": "OpenShift Network Panel",
+    "tags": ["openshift", "networking"],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 0,
+    "panels": [
+      {
+        "id": 1,
+        "type": "text",
+        "title": "OpenShift controls",
+        "gridPos": {"h": 30, "w": 24, "x": 0, "y": 0},
+        "options": {
+          "mode": "html",
+          "content": "<p>Sign in to Grafana to use these controls. Any signed-in Grafana user can operate the panel with its shared OpenShift identity.</p><iframe title=\"OpenShift network panel\" src=\"/openshift-panel/traffic\" style=\"width:100%;height:800px;border:0\"></iframe>"
+        }
+      }
+    ]
+  },
+  "overwrite": false
+}

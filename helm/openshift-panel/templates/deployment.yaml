@@ -1,0 +1,100 @@
+{{- if and .Values.openshift.caSecret .Values.openshift.insecureSkipTLSVerify }}
+{{- fail "openshift.caSecret and openshift.insecureSkipTLSVerify cannot both be set" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "openshift-panel.fullname" . }}
+  labels:
+    {{- include "openshift-panel.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "openshift-panel.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "openshift-panel.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      {{- with .Values.hostAliases }}
+      hostAliases:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: panel
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8765
+          env:
+            - name: OPENSHIFT_SERVER
+              value: {{ required "openshift.server is required" .Values.openshift.server | quote }}
+            - name: OPENSHIFT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "openshift.existingSecret is required" .Values.openshift.existingSecret }}
+                  key: username
+            - name: OPENSHIFT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.openshift.existingSecret }}
+                  key: password
+            - name: OPENSHIFT_INSECURE_SKIP_TLS_VERIFY
+              value: {{ .Values.openshift.insecureSkipTLSVerify | quote }}
+            {{- if .Values.openshift.caSecret }}
+            - name: OPENSHIFT_CA_FILE
+              value: /etc/openshift-ca/ca.crt
+            {{- end }}
+            - name: PANEL_ORIGIN
+              value: {{ required "panel.origin is required" .Values.panel.origin | quote }}
+            - name: GRAFANA_ORIGIN
+              value: {{ .Values.panel.grafanaOrigin | quote }}
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: state
+              mountPath: /state
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.openshift.caSecret }}
+            - name: ca
+              mountPath: /etc/openshift-ca
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-state" (include "openshift-panel.fullname" .)) }}
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.openshift.caSecret }}
+        - name: ca
+          secret:
+            secretName: {{ .Values.openshift.caSecret }}
+        {{- end }}

@@ -1,0 +1,31 @@
+image:
+  repository: openshift-panel-client
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+openshift:
+  server: "https://api.oc.dc-fabric-lab:6443"
+  existingSecret: openshift-panel-credentials
+  insecureSkipTLSVerify: false
+  # Optional Secret containing a trusted CA under the key ca.crt.
+  caSecret: ""
+
+panel:
+  origin: "http://127.0.0.1:8765"
+  grafanaOrigin: ""
+
+# Optional pod-level hostname mappings for private OpenShift DNS names.
+hostAliases: []
+
+persistence:
+  # Reuse an existing ReadWriteOnce claim instead of creating one.
+  existingClaim: ""
+  size: 1Gi
+  storageClassName: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

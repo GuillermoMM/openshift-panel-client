@@ -6,6 +6,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
+from urllib.parse import urljoin
 
 import server
 
@@ -389,7 +390,7 @@ class PanelTests(unittest.TestCase):
     def test_page_allows_configured_grafana_origin_and_rejects_wrong_host(self):
         status, headers, body = self.request("GET", "/")
         self.assertEqual(status, 200)
-        self.assertIn(b'href="/nad"', body)
+        self.assertIn(b'href="nad"', body)
         self.assertIn("frame-ancestors 'self' https://grafana.test", headers["Content-Security-Policy"])
         self.assertEqual(self.request("GET", "/", headers={"Host": "evil.test"})[0], 400)
 
@@ -406,8 +407,20 @@ class PanelTests(unittest.TestCase):
             self.assertIn(present, body)
             for other in absent:
                 self.assertNotIn(other, body)
-            self.assertIn(b'src="/app.js"', body)
+            self.assertIn(b'src="app.js"', body)
         self.assertEqual(self.request("GET", "/unknown")[0], 404)
+
+    def test_links_work_at_root_and_under_proxy_prefix(self):
+        for path in ("/", "/nad", "/cnd", "/deploy", "/traffic"):
+            status, _, body = self.request("GET", path)
+            self.assertEqual(status, 200)
+            self.assertIn(b'href="style.css"', body)
+            for name in ("nad", "cnd", "deploy", "traffic"):
+                self.assertIn(f'href="{name}"'.encode(), body)
+                self.assertEqual(urljoin(f"http://panel.test/openshift-panel{path}", name),
+                                 f"http://panel.test/openshift-panel/{name}")
+            self.assertEqual(urljoin(f"http://panel.test/openshift-panel{path}", "api/traffic"),
+                             "http://panel.test/openshift-panel/api/traffic")
 
 
 class InsecureTLSTests(unittest.TestCase):

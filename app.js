@@ -82,7 +82,7 @@ function setupAttachmentDiscovery(namespaceInput, status, refreshButton, render)
     showStatus(status, "pending", `Discovering attachments in "${namespace}"…`);
     try {
       const result = await request(
-        `/api/network-attachment-definitions?namespace=${encodeURIComponent(namespace)}`,
+        `api/network-attachment-definitions?namespace=${encodeURIComponent(namespace)}`,
         { signal: controller.signal },
       );
       if (requestGeneration !== generation) return;
@@ -112,7 +112,7 @@ if (nadForm) {
   nadForm.addEventListener("submit", (event) => {
     event.preventDefault();
     createResource(
-      "/api/network-attachment-definitions",
+      "api/network-attachment-definitions",
       Object.fromEntries(new FormData(nadForm)),
       document.getElementById("create-button"),
       document.getElementById("status"),
@@ -152,7 +152,7 @@ if (deploymentDialog) {
     values.containerPort = values.containerPort === "" ? null : Number(values.containerPort);
     values.networks = values.networks.split(/[,\r\n]+/).map((value) => value.trim()).filter(Boolean);
     createResource(
-      "/api/deployments", values, document.getElementById("deployment-create-button"), deploymentStatus,
+      "api/deployments", values, document.getElementById("deployment-create-button"), deploymentStatus,
     );
   });
 }
@@ -214,7 +214,7 @@ if (cndForm) {
         .split(/\r?\n/).map((value) => value.trim()).filter(Boolean),
     }));
     createResource(
-      "/api/connect-network-definitions",
+      "api/connect-network-definitions",
       { namespace: cndForm.elements.namespace.value, name: cndForm.elements.name.value, subnets },
       document.getElementById("cnd-create-button"),
       document.getElementById("cnd-create-status"),
@@ -313,21 +313,21 @@ function setupManager({ url, kind, namespaceId, refreshId, deleteId, listId, sta
 
 if (nadForm) {
   setupManager({
-    url: "/api/network-attachment-definitions", kind: "NetworkAttachmentDefinition",
+    url: "api/network-attachment-definitions", kind: "NetworkAttachmentDefinition",
     namespaceId: "list-namespace", refreshId: "refresh-button", deleteId: "delete-button",
     listId: "attachment-list", statusId: "list-status",
   });
 }
 if (cndForm) {
   setupManager({
-    url: "/api/connect-network-definitions", kind: "ConnectNetworkDefinition",
+    url: "api/connect-network-definitions", kind: "ConnectNetworkDefinition",
     namespaceId: "cnd-list-namespace", refreshId: "cnd-refresh-button", deleteId: "cnd-delete-button",
     listId: "cnd-attachment-list", statusId: "cnd-list-status",
   });
 }
 if (deploymentDialog) {
   setupManager({
-    url: "/api/deployments", kind: "Deployment",
+    url: "api/deployments", kind: "Deployment",
     namespaceId: "deployment-list-namespace", refreshId: "deployment-refresh-button",
     deleteId: "deployment-delete-button", listId: "deployment-list", statusId: "deployment-list-status",
   });
@@ -379,7 +379,7 @@ if (trafficForm) {
     controller = new AbortController();
     showStatus(status, "pending", `Discovering Deployments in "${selectedNamespace}"…`);
     try {
-      const result = await request(`/api/deployments?namespace=${encodeURIComponent(selectedNamespace)}`, {
+      const result = await request(`api/deployments?namespace=${encodeURIComponent(selectedNamespace)}`, {
         signal: controller.signal,
       });
       if (requestGeneration !== generation) return;
@@ -418,7 +418,7 @@ if (trafficForm) {
     updateButtons();
     showStatus(status, "pending", `${action === "start" ? "Starting" : "Stopping"} traffic…`);
     try {
-      const result = await request("/api/traffic", {
+      const result = await request("api/traffic", {
         method: action === "start" ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),

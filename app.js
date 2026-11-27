@@ -224,11 +224,13 @@ if (cndForm) {
 
 const dialog = document.getElementById("delete-dialog");
 let confirmDeletion;
-document.getElementById("cancel-delete").addEventListener("click", () => dialog.close());
-document.getElementById("confirm-delete").addEventListener("click", () => {
-  dialog.close();
-  confirmDeletion();
-});
+if (dialog) {
+  document.getElementById("cancel-delete").addEventListener("click", () => dialog.close());
+  document.getElementById("confirm-delete").addEventListener("click", () => {
+    dialog.close();
+    confirmDeletion();
+  });
+}
 
 function setupManager({ url, kind, namespaceId, refreshId, deleteId, listId, statusId }) {
   const namespaceInput = document.getElementById(namespaceId);
@@ -329,4 +331,119 @@ if (deploymentDialog) {
     namespaceId: "deployment-list-namespace", refreshId: "deployment-refresh-button",
     deleteId: "deployment-delete-button", listId: "deployment-list", statusId: "deployment-list-status",
   });
+}
+
+const trafficForm = document.getElementById("traffic-form");
+if (trafficForm) {
+  const namespace = trafficForm.elements.namespace;
+  const deployments = document.getElementById("traffic-deployments");
+  const refresh = document.getElementById("traffic-refresh");
+  const start = document.getElementById("traffic-start");
+  const stop = document.getElementById("traffic-stop");
+  const status = document.getElementById("traffic-status");
+  let generation = 0;
+  let controller;
+  let timer;
+  let busy = false;
+
+  function updateButtons() {
+    deployments.disabled = busy || deployments.options.length <= 1;
+    refresh.disabled = busy;
+    namespace.disabled = busy;
+    start.disabled = busy || !deployments.value;
+    stop.disabled = busy || !(trafficForm.elements.stopName.value.trim() || deployments.value);
+  }
+
+  function clearDeployments() {
+    clearTimeout(timer);
+    if (controller) controller.abort();
+    generation += 1;
+    deployments.replaceChildren();
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Select a Deployment";
+    deployments.append(option);
+    updateButtons();
+  }
+
+  async function discover() {
+    const previous = deployments.value;
+    clearDeployments();
+    if (!namespace.reportValidity()) return;
+    const selectedNamespace = namespace.value.trim();
+    if (!selectedNamespace) {
+      showStatus(status, "error", "Enter a namespace to discover Deployments.");
+      return;
+    }
+    const requestGeneration = generation;
+    controller = new AbortController();
+    showStatus(status, "pending", `Discovering Deployments in "${selectedNamespace}"…`);
+    try {
+      const result = await request(`/api/deployments?namespace=${encodeURIComponent(selectedNamespace)}`, {
+        signal: controller.signal,
+      });
+      if (requestGeneration !== generation) return;
+      for (const name of result.items) {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        deployments.append(option);
+      }
+      if (result.items.includes(previous)) deployments.value = previous;
+      updateButtons();
+      showStatus(status, "success", `Found ${result.items.length} Deployment(s) in "${selectedNamespace}".`);
+    } catch (error) {
+      if (requestGeneration !== generation || error.name === "AbortError") return;
+      showStatus(status, "error", `Unable to discover Deployments: ${error.message}`);
+    }
+  }
+
+  async function manageTraffic(action) {
+    if (!namespace.reportValidity()) return;
+    const name = action === "stop" ? trafficForm.elements.stopName.value.trim() || deployments.value : deployments.value;
+    if (!name) {
+      showStatus(status, "error", "Select a Deployment or enter a name to stop.");
+      return;
+    }
+    const values = { namespace: namespace.value.trim(), name };
+    if (action === "start") {
+      if (!trafficForm.elements.address.reportValidity() || !trafficForm.elements.interval.reportValidity()) return;
+      values.address = trafficForm.elements.address.value.trim();
+      values.interval = trafficForm.elements.interval.value.trim();
+    }
+    clearTimeout(timer);
+    if (controller) controller.abort();
+    generation += 1;
+    busy = true;
+    updateButtons();
+    showStatus(status, "pending", `${action === "start" ? "Starting" : "Stopping"} traffic…`);
+    try {
+      const result = await request("/api/traffic", {
+        method: action === "start" ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      showStatus(status, "success", result.message);
+    } catch (error) {
+      showStatus(status, "error", `Unable to ${action} traffic: ${error.message}`);
+    } finally {
+      busy = false;
+      updateButtons();
+    }
+  }
+
+  namespace.addEventListener("input", () => {
+    clearDeployments();
+    showStatus(status, "pending", "Waiting to discover Deployments…");
+    timer = setTimeout(discover, 400);
+  });
+  deployments.addEventListener("change", updateButtons);
+  trafficForm.elements.stopName.addEventListener("input", updateButtons);
+  refresh.addEventListener("click", discover);
+  trafficForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    manageTraffic("start");
+  });
+  stop.addEventListener("click", () => manageTraffic("stop"));
+  discover();
 }

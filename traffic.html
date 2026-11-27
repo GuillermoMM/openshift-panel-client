@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pod traffic</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div>
+        <div class="eyebrow">OPENSHIFT / NETWORKING</div>
+        <h1>Pod traffic</h1>
+        <p>Start and stop ping traffic from one running Deployment pod.</p>
+        <nav class="navigation" aria-label="Resources">
+          <a href="/nad">Network attachments</a>
+          <a href="/cnd">ConnectNetworkDefinitions</a>
+          <a href="/deploy">Deployments</a>
+          <a href="/traffic" aria-current="page">Traffic</a>
+        </nav>
+      </div>
+    </header>
+    <form id="traffic-form">
+      <h2 class="heading">Traffic controls</h2>
+      <div class="grid cnd-fields">
+        <label>Namespace<input name="namespace" value="default" required maxlength="63"></label>
+        <label>Deployment
+          <select name="name" id="traffic-deployments" required disabled>
+            <option value="">Loading Deployments…</option>
+          </select>
+        </label>
+        <label>Destination IP address<input name="address" required maxlength="64" placeholder="192.0.2.1"></label>
+        <label>Interval in seconds<input name="interval" value="0.001" required inputmode="decimal" maxlength="21"></label>
+        <label>Deployment name for stopping <span class="hint">optional; use if the Deployment is no longer listed</span>
+          <input name="stopName" maxlength="253">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="traffic-refresh">Refresh Deployments</button>
+        <button type="submit" id="traffic-start" disabled>Start traffic</button>
+        <button type="button" class="danger" id="traffic-stop" disabled>Stop traffic</button>
+      </div>
+      <p class="note">Only one pod is selected. Traffic does not move to replacement pods. A 0.001-second interval can generate substantial traffic.</p>
+      <div id="traffic-status" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+</body>
+</html>

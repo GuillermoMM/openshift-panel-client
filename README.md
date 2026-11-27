@@ -5,8 +5,9 @@ A single server provides separate resource pages:
 - `http://127.0.0.1:8765/nad` — NetworkAttachmentDefinitions
 - `http://127.0.0.1:8765/cnd` — ConnectNetworkDefinitions
 - `http://127.0.0.1:8765/deploy` — Deployments
+- `http://127.0.0.1:8765/traffic` — pod ping traffic
 
-The root URL provides links to all three pages. The pages share the same server
+The root URL provides links to all four pages. The pages share the same server
 and OpenShift credentials; the paths are not separate security boundaries.
 
 A standalone page for embedding in Grafana. It creates a macvlan
@@ -46,6 +47,36 @@ The Deployment and pod labels include both `project` and a deployment-specific
 `app` label, which are also used as the pod selector. Existing workloads with
 broader selectors can still overlap; check their selectors before creating.
 Delete requires confirmation and can terminate the Deployment's pods.
+
+The traffic page discovers Deployments in the selected namespace. Select one,
+enter a destination IP address and an interval in seconds, then start or stop
+traffic. Only one running container in one pod owned by the Deployment is
+selected; only one panel job per Deployment is allowed. The job does not move
+to replacement pods, and ping output is not displayed. Normal ping output is
+discarded and the error log is size-limited; excessive error output can end the
+job. The panel does not monitor a job after startup. If a Deployment is no
+longer listed, enter its name in the optional stop field. Stop uses the original
+pod and container, not a newly selected pod, and never deliberately signals
+unrelated processes. A job that has already exited still needs to be stopped
+to clear its record.
+
+The target container needs `sh`, `ping`, `sleep`, `cat`, `tr`, `grep`, `rm`, `rmdir` and
+`/proc`, plus a writable `/tmp`. It must have permission to send ICMP at the
+requested interval. Ping may reject short intervals or lack network privileges;
+startup errors are reported. The default 0.001-second interval can generate
+substantial traffic: use it only against an authorized target and monitor load.
+The cluster identity needs permission to get Deployments and pods, list
+ReplicaSets and pods, and create `pods/exec` in the namespace.
+
+Job records are stored on the server in
+`~/.local/state/openshift-panel-client/traffic.sqlite3` (override with
+`PANEL_TRAFFIC_STATE_FILE`). Keep this file and its adjacent lock file private
+and persistent across server restarts, and use the same path for all panel
+instances targeting the same cluster. Deleting the state file loses the
+ability to stop recorded processes through the panel. Pod/container replacement
+ends the old job; Stop clears its record after checking the original identity.
+If a start or stop fails or times out, the result may be uncertain and its record
+is retained. Retry Stop; if verification fails, inspect the original pod manually.
 
 ## Run locally
 
@@ -92,7 +123,7 @@ existing kubeconfig is not modified. Credentials are never sent to the browser.
 Rotate the cluster administrator password shared in chat.
 
 Open `http://127.0.0.1:8765`. **The page does not authenticate its visitors.**
-Anyone who can reach it can list, create, or delete resources, including
+Anyone who can reach it can generate network traffic and list, create, or delete resources, including
 Deployments that run arbitrary container images, with the configured OpenShift
 identity. This includes other local users. Only run it where access is restricted.
 

@@ -6,12 +6,15 @@ import ipaddress
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+
+from traffic import TrafficError, TrafficManager, validate_target
 
 
 ROOT = Path(__file__).resolve().parent
@@ -211,6 +214,10 @@ def make_deployment_manifest(data):
 
 def make_handler(panel_origin, grafana_origin, openshift_server, username, password, ca_file, insecure_tls):
     expected_host = urlsplit(panel_origin).netloc
+    traffic_manager = TrafficManager(os.environ.get(
+        "PANEL_TRAFFIC_STATE_FILE",
+        str(Path.home() / ".local" / "state" / "openshift-panel-client" / "traffic.sqlite3"),
+    ))
 
     class Handler(BaseHTTPRequestHandler):
         def respond(self, status, content, content_type="application/json; charset=utf-8"):
@@ -254,6 +261,7 @@ def make_handler(panel_origin, grafana_origin, openshift_server, username, passw
                 "/nad": ("nad.html", "text/html; charset=utf-8"),
                 "/cnd": ("cnd.html", "text/html; charset=utf-8"),
                 "/deploy": ("deploy.html", "text/html; charset=utf-8"),
+                "/traffic": ("traffic.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript; charset=utf-8"),
                 "/style.css": ("style.css", "text/css; charset=utf-8"),
             }
@@ -264,10 +272,82 @@ def make_handler(panel_origin, grafana_origin, openshift_server, username, passw
             self.respond(200, (ROOT / filename).read_bytes(), content_type)
 
         def do_POST(self):
-            self.manage_resource("create", self.path)
+            if self.path == "/api/traffic":
+                self.manage_traffic("start")
+            else:
+                self.manage_resource("create", self.path)
 
         def do_DELETE(self):
-            self.manage_resource("delete", self.path)
+            if self.path == "/api/traffic":
+                self.manage_traffic("stop")
+            else:
+                self.manage_resource("delete", self.path)
+
+        def login(self, kubeconfig, env):
+            command = [
+                "oc", "login", openshift_server, "--username", username,
+                "--kubeconfig", kubeconfig,
+            ]
+            if ca_file:
+                command.extend(["--certificate-authority", ca_file])
+            if insecure_tls:
+                command.append("--insecure-skip-tls-verify=true")
+            login = subprocess.run(
+                command, input=password + "\n", capture_output=True,
+                text=True, timeout=30, check=False, env=env,
+            )
+            if login.returncode:
+                detail = (login.stderr or login.stdout).strip().replace(password, "[redacted]")[:4000]
+                raise TrafficError(f"OpenShift login failed: {detail or 'authentication failed.'}")
+
+        def manage_traffic(self, action):
+            if not self.valid_host() or self.headers.get("Origin") != panel_origin:
+                self.respond(403, {"error": "Invalid request origin."})
+                return
+            if self.headers.get_content_type() != "application/json":
+                self.respond(415, {"error": "Content-Type must be application/json."})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+                if length <= 0 or length > MAX_BODY:
+                    raise ValueError("Request body must be between 1 and 16384 bytes.")
+                data = json.loads(self.rfile.read(length))
+                resource = resource_metadata(data)
+                if action == "start":
+                    address, interval = validate_target(data)
+            except (ValueError, UnicodeDecodeError) as exc:
+                self.respond(400, {"error": str(exc)})
+                return
+            try:
+                with tempfile.TemporaryDirectory(prefix="openshift-panel-") as directory:
+                    kubeconfig = str(Path(directory) / "config")
+                    env = os.environ.copy()
+                    env.pop("OPENSHIFT_PASSWORD", None)
+                    env.pop("KUBECONFIG", None)
+                    self.login(kubeconfig, env)
+
+                    def run(args):
+                        return subprocess.run(
+                            ["oc", "--kubeconfig", kubeconfig, *args], capture_output=True,
+                            text=True, timeout=30, check=False, env=env,
+                        )
+
+                    args = (openshift_server, resource["namespace"], resource["name"])
+                    if action == "start":
+                        message = traffic_manager.start(*args, address, interval, run)
+                    else:
+                        message = traffic_manager.stop(*args, run)
+                self.respond(200, {"message": message})
+            except TrafficError as exc:
+                self.respond(exc.status, {"error": str(exc)})
+            except subprocess.TimeoutExpired:
+                self.respond(504, {"error": "OpenShift request timed out; the job record was retained if present."})
+            except FileNotFoundError:
+                self.respond(500, {"error": "OpenShift CLI 'oc' was not found on the server."})
+            except OSError as exc:
+                self.respond(500, {"error": f"Traffic operation failed: {exc}"})
+            except sqlite3.Error as exc:
+                self.respond(500, {"error": f"Traffic state error: {exc}"})
 
         def manage_resource(self, action, resource_path, resource=None):
             if resource_path not in RESOURCE_TYPES:
@@ -304,22 +384,7 @@ def make_handler(panel_origin, grafana_origin, openshift_server, username, passw
                     env = os.environ.copy()
                     env.pop("OPENSHIFT_PASSWORD", None)
                     env.pop("KUBECONFIG", None)
-                    login_command = [
-                        "oc", "login", openshift_server, "--username", username,
-                        "--kubeconfig", kubeconfig,
-                    ]
-                    if ca_file:
-                        login_command.extend(["--certificate-authority", ca_file])
-                    if insecure_tls:
-                        login_command.append("--insecure-skip-tls-verify=true")
-                    login = subprocess.run(
-                        login_command, input=password + "\n", capture_output=True,
-                        text=True, timeout=30, check=False, env=env,
-                    )
-                    if login.returncode:
-                        detail = (login.stderr or login.stdout).strip().replace(password, "[redacted]")[:4000]
-                        self.respond(502, {"error": f"OpenShift login failed: {detail or 'authentication failed.'}"})
-                        return
+                    self.login(kubeconfig, env)
                     if action == "create":
                         command = ["oc", "create", "-f", "-", "--kubeconfig", kubeconfig]
                         command_input = json.dumps(resource)
@@ -340,6 +405,9 @@ def make_handler(panel_origin, grafana_origin, openshift_server, username, passw
                         command, input=command_input, capture_output=True,
                         text=True, timeout=30, check=False, env=env,
                     )
+            except TrafficError as exc:
+                self.respond(exc.status, {"error": str(exc)})
+                return
             except FileNotFoundError:
                 self.respond(500, {"error": "OpenShift CLI 'oc' was not found on the server."})
                 return

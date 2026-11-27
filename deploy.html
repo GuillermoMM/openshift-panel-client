@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deployments</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div>
+        <div class="eyebrow">OPENSHIFT / NETWORKING</div>
+        <h1>Deployments</h1>
+        <p>Create and manage Deployments.</p>
+        <nav class="navigation" aria-label="Resources">
+          <a href="/nad">Network attachments</a>
+          <a href="/cnd">ConnectNetworkDefinitions</a>
+          <a href="/deploy" aria-current="page">Deployments</a>
+        </nav>
+      </div>
+      <section class="deployment-controls" aria-labelledby="deployment-heading">
+        <h2 id="deployment-heading">Deployments</h2>
+        <label>Namespace<input id="deployment-list-namespace" value="default" required maxlength="63"></label>
+        <div class="actions">
+          <button type="button" id="open-deployment">Create</button>
+          <button type="button" id="deployment-refresh-button">Refresh</button>
+          <button type="button" class="danger" id="deployment-delete-button" disabled>Delete selected</button>
+        </div>
+        <label class="list-label">Deployments
+          <select id="deployment-list" class="resource-list" size="4" aria-describedby="deployment-list-status"></select>
+        </label>
+        <div id="deployment-list-status" role="status" aria-live="polite">Refresh to load deployments.</div>
+      </section>
+    </header>
+  </main>
+  <dialog id="deployment-dialog" class="deployment-dialog" aria-labelledby="deployment-create-heading">
+    <h2 id="deployment-create-heading">Create Deployment</h2>
+    <form id="deployment-form">
+      <div class="grid">
+        <label>Namespace<input name="namespace" value="default" required maxlength="63"></label>
+        <label>Name<input name="name" value="tenant1-macvlan" required maxlength="253"></label>
+        <label>Project label<input name="project" value="eda" required maxlength="63"></label>
+        <label>Replicas<input name="replicas" type="number" value="2" min="0" max="2147483647" step="1" required></label>
+        <label>Container name<input name="containerName" value="centos1" required maxlength="63"></label>
+        <label>Image<input name="image" value="centos/tools" required maxlength="2048"></label>
+        <label>Image pull policy<select name="imagePullPolicy"><option selected>IfNotPresent</option><option>Always</option><option>Never</option></select></label>
+        <label>Container port <span class="hint">optional</span><input name="containerPort" type="number" value="8080" min="1" max="65535" step="1"></label>
+      </div>
+      <label class="deployment-field">Network attachments <span class="hint">names or namespace/name, separated by commas or new lines</span>
+        <textarea name="networks" rows="2" placeholder="fab1-nad1-macvlan, fab1-nad2-macvlan"></textarea>
+      </label>
+      <label class="deployment-field">Add a discovered attachment
+        <select id="deployment-attachment-suggestions" disabled>
+          <option value="">Open the form to load suggestions</option>
+        </select>
+      </label>
+      <button type="button" class="suggestions-refresh" id="deployment-refresh-suggestions">Refresh attachment suggestions</button>
+      <div id="deployment-suggestion-status" role="status" aria-live="polite"></div>
+      <label class="deployment-field">Command <span class="hint">JSON array</span><textarea name="command" rows="2" required>["/bin/bash"]</textarea></label>
+      <label class="deployment-field">Arguments <span class="hint">JSON array</span><textarea name="args" rows="2" required>["-c", "sleep infinity"]</textarea></label>
+      <p class="note">The app and project labels are used as the pod selector. Check for overlapping selectors in existing workloads.</p>
+      <div class="actions">
+        <button type="button" id="cancel-deployment">Close</button>
+        <button type="submit" id="deployment-create-button">Create Deployment</button>
+      </div>
+      <div id="deployment-create-status" role="status" aria-live="polite"></div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-target">
+    <h2 id="delete-title">Delete resource?</h2>
+    <p id="delete-target"></p>
+    <p>This action deletes the resource from OpenShift.</p>
+    <div class="actions">
+      <button type="button" id="cancel-delete">Cancel</button>
+      <button type="button" class="danger" id="confirm-delete">Delete</button>
+    </div>
+  </dialog>
+</body>
+</html>

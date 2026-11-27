@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConnectNetworkDefinitions</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div>
+        <div class="eyebrow">OPENSHIFT / NETWORKING</div>
+        <h1>ConnectNetworkDefinitions</h1>
+        <p>Create and manage ConnectNetworkDefinitions.</p>
+        <nav class="navigation" aria-label="Resources">
+          <a href="/nad">Network attachments</a>
+          <a href="/cnd" aria-current="page">ConnectNetworkDefinitions</a>
+          <a href="/deploy">Deployments</a>
+        </nav>
+      </div>
+    </header>
+    <section aria-labelledby="cnd-create-heading">
+      <h2 class="heading" id="cnd-create-heading">Create ConnectNetworkDefinition</h2>
+      <form id="cnd-form">
+        <div class="grid cnd-fields">
+          <label>Namespace<input name="namespace" value="default" required maxlength="63"></label>
+          <label>Name<input name="name" value="cnd1" required maxlength="253"></label>
+        </div>
+        <div class="actions">
+          <button type="button" id="refresh-suggestions">Refresh attachment suggestions</button>
+        </div>
+        <div id="suggestion-status" role="status" aria-live="polite"></div>
+        <div id="cnd-subnets"></div>
+        <div class="actions">
+          <button type="button" id="add-subnet">Add subnet</button>
+          <button type="submit" id="cnd-create-button">Create ConnectNetworkDefinition</button>
+        </div>
+        <div id="cnd-create-status" class="status" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+    <section class="manage" aria-labelledby="cnd-manage-heading">
+      <h2 class="heading" id="cnd-manage-heading">Existing ConnectNetworkDefinitions</h2>
+      <p class="note">Choose a namespace and refresh to select a definition for deletion.</p>
+      <label>Namespace<input id="cnd-list-namespace" value="default" required maxlength="63"></label>
+      <div class="actions">
+        <button type="button" id="cnd-refresh-button">Refresh</button>
+        <button type="button" class="danger" id="cnd-delete-button" disabled>Delete selected</button>
+      </div>
+      <label class="list-label">ConnectNetworkDefinitions
+        <select id="cnd-attachment-list" class="resource-list" size="5" aria-describedby="cnd-list-status"></select>
+      </label>
+      <div id="cnd-list-status" class="status" role="status" aria-live="polite">Refresh to load definitions.</div>
+    </section>
+  </main>
+  <template id="subnet-template">
+    <fieldset class="subnet">
+      <legend>Subnet</legend>
+      <div class="grid">
+        <label>Subnet name<input name="subnet-name" required maxlength="253"></label>
+        <label>Linked bridge domain <span class="hint">optional</span><input name="linked-bridge-domain" maxlength="253"></label>
+      </div>
+      <label class="subnet-references">Network attachment definitions <span class="hint">one namespace/name per line</span>
+        <textarea name="network-attachments" rows="3" placeholder="namespace/attachment-name" required></textarea>
+      </label>
+      <label class="subnet-references">Add a discovered attachment
+        <select class="attachment-suggestions" disabled>
+          <option value="">Loading suggestions…</option>
+        </select>
+      </label>
+      <button type="button" class="remove-subnet">Remove subnet</button>
+    </fieldset>
+  </template>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-target">
+    <h2 id="delete-title">Delete resource?</h2>
+    <p id="delete-target"></p>
+    <p>This action deletes the resource from OpenShift.</p>
+    <div class="actions">
+      <button type="button" id="cancel-delete">Cancel</button>
+      <button type="button" class="danger" id="confirm-delete">Delete</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: #101216;
+  color: #e8ebf0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px; }
+.panel { max-width: 1050px; margin: auto; }
+header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid #303641; padding-bottom: 22px; }
+.navigation { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; font-size: 13px; }
+.navigation a { color: #a9caff; text-decoration: none; }
+.navigation a:hover { text-decoration: underline; }
+.navigation a[aria-current="page"] { color: #ffad53; font-weight: 700; }
+.deployment-controls { width: 380px; max-width: 100%; padding: 18px; border: 1px solid #303641; border-radius: 6px; background: #171b22; }
+.deployment-controls h2 { margin: 0 0 16px; font-size: 17px; }
+.deployment-controls .actions { margin-top: 16px; }
+.deployment-controls .list-label { display: block; }
+.deployment-dialog { width: 700px; max-width: min(700px, 94vw); max-height: 90vh; overflow-y: auto; }
+.deployment-field { margin-top: 16px; }
+.suggestions-refresh { margin-top: 12px; }
+.eyebrow { color: #8d9cb2; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+h1 { margin: 10px 0 7px; font-size: 26px; letter-spacing: -.03em; }
+.heading { margin: 28px 0 0; font-size: 18px; }
+.manage { border-top: 1px solid #303641; margin-top: 32px; }
+.manage > label { margin-top: 16px; }
+.list-label { margin-top: 18px; }
+#attachment-list, .resource-list { min-height: 120px; }
+#attachment-list option, .resource-list option { padding: 5px; }
+header p, .note { color: #aab4c3; line-height: 1.5; font-size: 14px; margin: 0; }
+.section-title { display: flex; align-items: center; gap: 10px; margin: 27px 0 15px; font-size: 14px; font-weight: 650; }
+.section-title > span { color: #8ca4c1; font-size: 11px; }
+.section-title small { color: #8ca4c1; background: #222c39; padding: 4px 7px; border-radius: 4px; font-size: 10px; letter-spacing: .06em; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+label { display: block; color: #d7dce5; font-size: 13px; font-weight: 600; }
+input, select, textarea { display: block; width: 100%; margin-top: 8px; padding: 11px 12px; border: 1px solid #3b4655; border-radius: 5px; background: #1b2029; color: #f0f3f8; font: inherit; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #69a6ff; outline-offset: 1px; }
+.cnd-fields { margin-top: 18px; }
+.subnet { border: 1px solid #3b4655; border-radius: 5px; margin: 20px 0 0; padding: 16px; }
+.subnet legend { color: #d7dce5; font-size: 13px; font-weight: 600; }
+.subnet-references { margin: 16px 0; }
+.remove-subnet { background: #303b4a; color: #f0f3f8; }
+.remove-subnet:hover { background: #405066; }
+.hint { color: #8895a6; font-weight: 400; }
+.note { margin-top: 10px; font-size: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 25px; }
+button { border: 0; border-radius: 5px; padding: 12px 16px; background: #ff9830; color: #17120d; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+button span { margin-left: 12px; }
+button:hover { background: #ffad53; }
+button:disabled { opacity: .6; cursor: wait; }
+.danger { background: #732b33; color: #fff; }
+.danger:hover { background: #953945; }
+dialog { max-width: min(480px, 90vw); padding: 24px; border: 1px solid #3b4655; border-radius: 6px; background: #1b2029; color: #e8ebf0; }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin-top: 0; font-size: 19px; }
+dialog p { color: #c3ccd9; overflow-wrap: anywhere; }
+#status:not(:empty), #list-status:not(:empty), #cnd-create-status:not(:empty), #cnd-list-status:not(:empty), #suggestion-status:not(:empty), #deployment-list-status:not(:empty), #deployment-create-status:not(:empty), #deployment-suggestion-status:not(:empty) { margin-top: 16px; padding: 12px; border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.pending { background: #243248; color: #bad6ff; }
+.success { background: #16362d; color: #9de5c3; }
+.error { background: #412329; color: #ffc0c5; }
+@media (max-width: 520px) {
+  body { padding: 18px; }
+  header { flex-direction: column; }
+  .deployment-controls { width: 100%; }
+  .grid { grid-template-columns: 1fr; }
+  button { width: 100%; }
+}

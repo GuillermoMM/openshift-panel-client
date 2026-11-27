@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network attachments</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <header>
+      <div>
+        <div class="eyebrow">OPENSHIFT / NETWORKING</div>
+        <h1>Network attachments</h1>
+        <p>Create macvlan NetworkAttachmentDefinitions and manage existing attachments.</p>
+        <nav class="navigation" aria-label="Resources">
+          <a href="/nad" aria-current="page">Network attachments</a>
+          <a href="/cnd">ConnectNetworkDefinitions</a>
+          <a href="/deploy">Deployments</a>
+        </nav>
+      </div>
+    </header>
+    <h2 class="heading">Create macvlan network attachment</h2>
+    <form id="nad-form">
+      <div class="section-title"><span>01</span> Resource details</div>
+      <div class="grid">
+        <label>Namespace<input name="namespace" value="default" required maxlength="63"></label>
+        <label>Name<input name="name" value="fab1-nad1-macvlan" required maxlength="253"></label>
+        <label>Master interface<input name="master" value="ens1f0np0.11" required maxlength="15"></label>
+        <label>Mode<select name="mode"><option selected>private</option><option>bridge</option><option>vepa</option><option>passthru</option></select></label>
+      </div>
+      <div class="section-title"><span>02</span> IP allocation <small>WHEREABOUTS</small></div>
+      <div class="grid">
+        <label>IP range <span class="hint">CIDR</span><input name="range" value="40.1.1.1/24" required></label>
+        <label>Gateway<input name="gateway" value="40.1.1.254" required></label>
+      </div>
+      <p class="note">The server uses its configured OpenShift credentials to manage this resource.</p>
+      <div class="actions">
+        <button type="submit" id="create-button">Create NetworkAttachmentDefinition <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+    </form>
+    <section class="manage" aria-labelledby="manage-heading">
+      <h2 class="heading" id="manage-heading">Existing network attachments</h2>
+      <p class="note">Choose a namespace and refresh to select an attachment for deletion.</p>
+      <label>Namespace<input id="list-namespace" value="default" required maxlength="63"></label>
+      <div class="actions">
+        <button type="button" id="refresh-button">Refresh</button>
+        <button type="button" class="danger" id="delete-button" disabled>Delete selected</button>
+      </div>
+      <label class="list-label">NetworkAttachmentDefinitions
+        <select id="attachment-list" size="5" aria-describedby="list-status"></select>
+      </label>
+      <div id="list-status" role="status" aria-live="polite">Refresh to load network attachments.</div>
+    </section>
+  </main>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-target">
+    <h2 id="delete-title">Delete resource?</h2>
+    <p id="delete-target"></p>
+    <p>This action deletes the resource from OpenShift.</p>
+    <div class="actions">
+      <button type="button" id="cancel-delete">Cancel</button>
+      <button type="button" class="danger" id="confirm-delete">Delete</button>
+    </div>
+  </dialog>
+</body>
+</html>

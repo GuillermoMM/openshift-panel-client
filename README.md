@@ -4,7 +4,7 @@ Manage OpenShift networking and workloads from a Grafana dashboard:
 
 ## Demo
 
-![OpenShift panel demo](./openshift-gift.gif)
+![OpenShift panel demo](./openshift-gift.mp4)
 
 | Page | Actions | URL through Grafana |
 | --- | --- | --- |
